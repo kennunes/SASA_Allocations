@@ -1,0 +1,439 @@
+import React, { useState, useEffect } from 'react';
+import { Calculator, AlertTriangle, FileText, Settings, Info, CheckCircle2, Moon, Sun, Wallet, ExternalLink, BookOpen, X } from 'lucide-react';
+
+// --- REFERENCES & CONSTANTS (GAUTENG 2026 SPECIFIC) ---
+// 1. National Table of Targets 2026: Gazette No. 51962 (24 Jan 2025)
+// 2. No-Fee Threshold 2026: R1,835 per learner
+// 3. GDE Split Policy: 50% LTSM | 38% Services | 12% Maintenance
+
+const REFERENCE_DATA = {
+  NO_FEE_THRESHOLD: 1835, // R1,835 for 2026
+  Q4_TARGET: 923,         // Estimated 2026 Target for Q4
+  Q5_TARGET: 317,         // Strict Q5 Rate (Effective 1 April 2026 - GDE Policy Shift)
+};
+
+// GAUTENG SPECIFIC SPLITS (50/38/12)
+const GAUTENG_SPLITS = {
+  LTSM: 0.50,        // 50% Ring-fenced for Textbooks/Stationery (Fixed)
+  SERVICES: 0.38,    // 38% Municipal Services (Water, Lights, Refuse)
+  MAINTENANCE: 0.12  // 12% Maintenance & Repairs
+};
+
+const SasaBudgetCalculator = () => {
+  // --- STATE MANAGEMENT ---
+  const [learnerCount, setLearnerCount] = useState<number>(1000); // Default to 1000 for demo
+  const [quintile, setQuintile] = useState<string>('Q3');
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
+  const [showCliffModal, setShowCliffModal] = useState<boolean>(false);
+  
+  // The "Adequacy Amount" is the per-learner target.
+  const [standardAmount, setStandardAmount] = useState<number>(REFERENCE_DATA.NO_FEE_THRESHOLD);
+  const [overrideAmount, setOverrideAmount] = useState<string>(''); // Empty string means "no override"
+  const [useOverride, setUseOverride] = useState<boolean>(false);
+
+  // --- EFFECT: UPDATE STANDARD AMOUNT ON QUINTILE CHANGE ---
+  useEffect(() => {
+    switch (quintile) {
+      case 'Q1':
+      case 'Q2':
+      case 'Q3':
+        setStandardAmount(REFERENCE_DATA.NO_FEE_THRESHOLD);
+        break;
+      case 'Q4':
+        setStandardAmount(REFERENCE_DATA.Q4_TARGET);
+        break;
+      case 'Q5':
+        // Caution: GDE funding cliff applies here for 2026
+        setStandardAmount(REFERENCE_DATA.Q5_TARGET);
+        break;
+      default:
+        setStandardAmount(REFERENCE_DATA.NO_FEE_THRESHOLD);
+    }
+  }, [quintile]);
+
+  // --- CORE CALCULATION LOGIC ---
+  
+  // 1. Determine the effective per-learner rate
+  const effectiveRate = useOverride && overrideAmount !== '' 
+    ? parseFloat(overrideAmount) 
+    : standardAmount;
+
+  // 2. Total Budget Calculation
+  const totalAllocation = learnerCount * effectiveRate;
+
+  // 3. GDE Breakdown Calculations (50/38/12)
+  const ltsmBudget = totalAllocation * GAUTENG_SPLITS.LTSM;
+  const servicesBudget = totalAllocation * GAUTENG_SPLITS.SERVICES;     // 38% (Municipal Focus)
+  const maintenanceBudget = totalAllocation * GAUTENG_SPLITS.MAINTENANCE; // 12% (Day-to-day repairs)
+
+  // Formatting helper
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-ZA', {
+      style: 'currency',
+      currency: 'ZAR',
+      minimumFractionDigits: 2
+    }).format(amount);
+  };
+
+  return (
+    <div className={`min-h-screen font-sans transition-colors duration-300 ${isDarkMode ? 'bg-slate-900 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
+      <div className="max-w-6xl mx-auto p-4 md:p-6">
+        
+        {/* Main Card Container */}
+        <div className={`rounded-xl shadow-xl overflow-hidden transition-colors duration-300 border ${isDarkMode ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'}`}>
+          
+          {/* Header - BRANDING UPDATE: Emerald Green */}
+          <div className="bg-emerald-700 p-5 text-white flex justify-between items-center">
+            <div>
+              <h1 className="text-xl md:text-2xl font-bold flex items-center gap-2">
+                <Calculator className="w-6 h-6" />
+                SASA Section 21 Allocation
+              </h1>
+              <p className="text-emerald-100 text-xs md:text-sm mt-1">Gauteng Department of Education • 2026 Budget Cycle</p>
+            </div>
+            
+            <div className="flex items-center gap-4">
+               {/* Dark Mode Toggle */}
+              <button 
+                onClick={() => setIsDarkMode(!isDarkMode)}
+                className="p-2 rounded-full bg-emerald-800 hover:bg-emerald-600 transition-colors text-emerald-100"
+                title="Toggle Dark Mode"
+              >
+                {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+              </button>
+              
+              <div className="text-right text-xs text-emerald-100 hidden md:block">
+                <div className="flex items-center justify-end gap-1"><FileText className="w-3 h-3"/> Gazette No. 51962</div>
+                <div>Ref: GDE Circ 1/2019</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-6 md:p-8">
+            
+            {/* TOP SECTION: SPLIT LAYOUT (LEFT: Inputs, RIGHT: Adequacy) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+              
+              {/* LEFT COLUMN: School Data Inputs */}
+              <div className="space-y-6">
+                 <div className="flex items-center gap-2 mb-2 border-b pb-2 border-slate-200 dark:border-slate-700">
+                    <Settings className={`w-5 h-5 ${isDarkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
+                    <h2 className="font-bold text-lg">School Parameters</h2>
+                 </div>
+
+                {/* Learner Count Input */}
+                <div className={`p-5 rounded-lg border transition-colors ${isDarkMode ? 'bg-slate-750 border-slate-600' : 'bg-slate-50 border-slate-200'}`}>
+                  <label className={`block text-sm font-bold mb-2 ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
+                    Learner Count (Snap Survey)
+                  </label>
+                  <div className="relative">
+                    <input 
+                      type="number" 
+                      className={`w-full p-3 pl-4 border rounded-md focus:ring-2 focus:outline-none transition text-lg font-mono font-medium ${isDarkMode ? 'bg-slate-900 border-slate-600 text-white focus:ring-emerald-500' : 'bg-white border-slate-300 focus:ring-emerald-500'}`}
+                      value={learnerCount}
+                      onChange={(e) => setLearnerCount(parseInt(e.target.value) || 0)}
+                    />
+                    <div className="absolute right-3 top-3.5 text-xs text-slate-400 font-medium">LEARNERS</div>
+                  </div>
+                  <p className={`text-xs mt-2 flex items-center gap-1 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                    <Info className="w-3 h-3"/> Based on 10th Day Statistics
+                  </p>
+                </div>
+                
+                {/* Quintile Selector (Segmented Control style) - BRANDING UPDATE */}
+                <div className={`p-5 rounded-lg border transition-colors ${isDarkMode ? 'bg-slate-750 border-slate-600' : 'bg-slate-50 border-slate-200'}`}>
+                  <label className={`block text-sm font-bold mb-3 ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
+                    School Quintile Classification
+                  </label>
+                  <div className="flex rounded-md shadow-sm" role="group">
+                    {['Q1', 'Q2', 'Q3', 'Q4', 'Q5'].map((q) => (
+                      <button
+                        key={q}
+                        onClick={() => setQuintile(q)}
+                        className={`flex-1 py-3 text-sm font-medium border-y border-r first:border-l first:rounded-l-md last:rounded-r-md transition-all 
+                          ${quintile === q 
+                            ? (isDarkMode ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-emerald-600 text-white border-emerald-600') 
+                            : (isDarkMode ? 'bg-slate-800 text-slate-300 border-slate-600 hover:bg-slate-700' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50')
+                          }
+                          ${quintile === q ? 'z-10 ring-1 ring-emerald-500' : ''}
+                        `}
+                      >
+                        {q}
+                      </button>
+                    ))}
+                  </div>
+                   <div className="flex justify-between mt-2 px-1">
+                      <span className={`text-xs ${quintile === 'Q4' || quintile === 'Q5' ? 'opacity-50' : 'text-emerald-500 font-medium'}`}>No-Fee</span>
+                      <span className={`text-xs ${quintile === 'Q4' || quintile === 'Q5' ? 'text-amber-500 font-medium' : 'opacity-50'}`}>Fee Charging</span>
+                   </div>
+                </div>
+              </div>
+
+              {/* RIGHT COLUMN: Adequacy Amount & Override */}
+              <div className="space-y-6">
+                <div className="flex items-center gap-2 mb-2 border-b pb-2 border-slate-200 dark:border-slate-700">
+                    <Wallet className={`w-5 h-5 ${isDarkMode ? 'text-amber-400' : 'text-amber-600'}`} />
+                    <h2 className="font-bold text-lg">Adequacy Amount</h2>
+                 </div>
+
+                <div className={`h-full p-6 rounded-xl border relative overflow-hidden flex flex-col justify-center transition-colors ${isDarkMode ? 'bg-amber-900/20 border-amber-700/50' : 'bg-amber-50 border-amber-200'}`}>
+                   {/* Decorative accent */}
+                   <div className={`absolute top-0 right-0 w-32 h-32 -mr-10 -mt-10 rounded-full opacity-20 ${isDarkMode ? 'bg-amber-500' : 'bg-amber-400'}`}></div>
+
+                  <div className="flex items-center justify-between mb-6 relative z-10">
+                    <span className={`text-sm font-bold uppercase tracking-wider ${isDarkMode ? 'text-amber-400' : 'text-amber-800'}`}>Target Per Learner</span>
+                    <div className="flex items-center gap-2">
+                       <label htmlFor="override-toggle" className={`text-xs font-bold uppercase cursor-pointer ${isDarkMode ? 'text-amber-300' : 'text-amber-900'}`}>
+                        Manual Override
+                      </label>
+                      <div 
+                        className={`w-10 h-5 rounded-full p-1 cursor-pointer transition-colors ${useOverride ? 'bg-amber-500' : 'bg-slate-400'}`}
+                        onClick={() => setUseOverride(!useOverride)}
+                      >
+                         <div className={`w-3 h-3 bg-white rounded-full shadow-md transform transition-transform ${useOverride ? 'translate-x-5' : 'translate-x-0'}`}></div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-6 relative z-10">
+                    {/* Display Standard */}
+                    <div>
+                      <div className={`text-xs font-medium mb-1 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Gazetted Standard (Gazette 51962)</div>
+                      <div className={`text-3xl font-bold flex items-center gap-3 ${isDarkMode ? 'text-slate-200' : 'text-slate-700'}`}>
+                        {formatCurrency(standardAmount)}
+                        {!useOverride && <CheckCircle2 className="w-6 h-6 text-emerald-500"/>}
+                      </div>
+                    </div>
+
+                    {/* Divider */}
+                    {useOverride && (
+                      <div className={`border-t ${isDarkMode ? 'border-amber-700/50' : 'border-amber-200'}`}></div>
+                    )}
+
+                    {/* Override Input */}
+                    {useOverride && (
+                      <div className="animate-in fade-in slide-in-from-top-2 duration-300">
+                         <label className={`block text-xs font-bold mb-2 uppercase ${isDarkMode ? 'text-amber-400' : 'text-amber-700'}`}>
+                            Actual Applied Rate
+                         </label>
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">R</span>
+                          <input 
+                            type="number" 
+                            className={`w-full p-3 pl-8 border-2 rounded-md text-xl font-bold focus:outline-none transition ${isDarkMode ? 'bg-slate-800 border-amber-500 text-white focus:ring-2 focus:ring-amber-500' : 'bg-white border-amber-400 text-slate-800 focus:ring-2 focus:ring-amber-500'}`}
+                            value={overrideAmount}
+                            onChange={(e) => setOverrideAmount(e.target.value)}
+                            placeholder={standardAmount.toString()}
+                            autoFocus
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  
+                  {quintile === 'Q5' && !useOverride && (
+                    <div className="mt-6 p-3 bg-red-500/10 border border-red-500/20 rounded text-xs text-red-500 font-medium flex flex-wrap items-center gap-2">
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4"/> 
+                        <span>Q5 2026 Funding Cliff Applied</span>
+                      </div>
+                      <button 
+                        onClick={() => setShowCliffModal(true)}
+                        className="underline font-bold hover:text-red-700 ml-1 focus:outline-none"
+                      >
+                        What is this?
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* BOTTOM SECTION: RESULTS TABLE (GAUTENG SPLIT) */}
+            <div className={`border-t pt-8 ${isDarkMode ? 'border-slate-700' : 'border-slate-200'}`}>
+              <h3 className={`text-xl font-bold mb-6 flex items-center gap-2 ${isDarkMode ? 'text-emerald-300' : 'text-emerald-800'}`}>
+                <FileText className="w-5 h-5"/>
+                Projected Budget Breakdown (50 / 38 / 12)
+              </h3>
+              
+              {/* Total Banner - BRANDING UPDATE */}
+              <div className={`p-6 rounded-t-xl flex justify-between items-center shadow-lg ${isDarkMode ? 'bg-emerald-900' : 'bg-emerald-900 text-white'}`}>
+                  <div>
+                      <span className="text-emerald-300 text-xs font-bold uppercase tracking-wider">Total Allocation</span>
+                      <div className="text-3xl md:text-4xl font-bold mt-1 tracking-tight text-white">
+                          {formatCurrency(totalAllocation)}
+                      </div>
+                  </div>
+                  <div className="text-right hidden sm:block text-emerald-100">
+                       <span className="block text-xs opacity-70">Learners</span>
+                       <span className="font-mono font-bold text-lg">{learnerCount}</span>
+                  </div>
+              </div>
+
+              {/* Grid Cards */}
+              <div className={`grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x border-x border-b rounded-b-xl overflow-hidden ${isDarkMode ? 'divide-slate-700 border-slate-700 bg-slate-800' : 'divide-slate-200 border-slate-200 bg-white'}`}>
+                  
+                  {/* LTSM */}
+                  <div className={`p-6 transition hover:bg-opacity-50 ${isDarkMode ? 'hover:bg-slate-700' : 'hover:bg-slate-50'}`}>
+                      <div className="flex justify-between items-start mb-3">
+                          <span className="inline-block px-2 py-1 bg-blue-500/20 text-blue-500 text-xs font-bold rounded">50%</span>
+                          <span className={`text-xs uppercase font-semibold ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>Mandatory</span>
+                      </div>
+                      <div className={`text-lg font-bold mb-1 ${isDarkMode ? 'text-slate-200' : 'text-slate-700'}`}>LTSM</div>
+                      <div className="text-2xl font-bold text-blue-500 mb-2">{formatCurrency(ltsmBudget)}</div>
+                      <p className={`text-xs leading-relaxed ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                          Ring-fenced for Textbooks, Stationery, and Library materials.
+                      </p>
+                  </div>
+
+                  {/* SERVICES */}
+                  <div className={`p-6 transition hover:bg-opacity-50 border-t md:border-t-0 ${isDarkMode ? 'hover:bg-slate-700 border-slate-700' : 'hover:bg-slate-50 border-slate-200'}`}>
+                       <div className="flex justify-between items-start mb-3">
+                          <span className="inline-block px-2 py-1 bg-red-500/20 text-red-500 text-xs font-bold rounded">38%</span>
+                           <span className={`text-xs uppercase font-semibold ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>Priority</span>
+                      </div>
+                      <div className={`text-lg font-bold mb-1 ${isDarkMode ? 'text-slate-200' : 'text-slate-700'}`}>Services</div>
+                      <div className="text-2xl font-bold text-red-500 mb-2">{formatCurrency(servicesBudget)}</div>
+                       <p className={`text-xs leading-relaxed ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                          Municipal accounts: Water, Electricity, Sewage, Refuse.
+                      </p>
+                  </div>
+
+                  {/* MAINTENANCE */}
+                  <div className={`p-6 transition hover:bg-opacity-50 border-t md:border-t-0 ${isDarkMode ? 'hover:bg-slate-700 border-slate-700' : 'hover:bg-slate-50 border-slate-200'}`}>
+                       <div className="flex justify-between items-start mb-3">
+                          <span className="inline-block px-2 py-1 bg-emerald-500/20 text-emerald-500 text-xs font-bold rounded">12%</span>
+                           <span className={`text-xs uppercase font-semibold ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>Flexible</span>
+                      </div>
+                      <div className={`text-lg font-bold mb-1 ${isDarkMode ? 'text-slate-200' : 'text-slate-700'}`}>Maintenance</div>
+                      <div className="text-2xl font-bold text-emerald-500 mb-2">{formatCurrency(maintenanceBudget)}</div>
+                       <p className={`text-xs leading-relaxed ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                          Day-to-day repairs, cleaning materials, minor upkeep.
+                      </p>
+                  </div>
+
+              </div>
+
+              {/* ALERT BOX */}
+              <div className={`mt-6 p-4 rounded-lg text-sm border-l-4 flex items-start gap-3 shadow-sm ${isDarkMode ? 'bg-red-900/20 border-red-500 text-red-300' : 'bg-red-50 border-red-500 text-red-900'}`}>
+                <AlertTriangle className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDarkMode ? 'text-red-400' : 'text-red-600'}`} />
+                <div>
+                    <strong className={`block mb-1 ${isDarkMode ? 'text-red-400' : 'text-red-700'}`}>GDE Validation Required</strong>
+                    Ensure the "Services" bucket (R {Math.round(servicesBudget).toLocaleString()}) covers your historical municipal billing. 
+                    If your annual Municipal Bill exceeds this amount, a Section 21.1 transfer request may be required.
+                </div>
+              </div>
+
+               {/* DATA SOURCES SECTION - BRANDING UPDATE */}
+               <div className={`mt-4 p-4 rounded-lg text-sm border-l-4 flex flex-col gap-3 shadow-sm ${isDarkMode ? 'bg-emerald-900/20 border-emerald-500 text-emerald-200' : 'bg-emerald-50 border-emerald-500 text-emerald-900'}`}>
+                <div className="flex items-center gap-2 font-bold text-base">
+                  <BookOpen className="w-5 h-5" />
+                  Source Data References
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-1">
+                  <a href="https://www.education.gov.za/Resources/Legislation/GovernmentGazettes.aspx" target="_blank" rel="noopener noreferrer" className={`flex items-start gap-2 p-2 rounded hover:bg-opacity-50 transition ${isDarkMode ? 'hover:bg-emerald-800' : 'hover:bg-emerald-100'}`}>
+                    <ExternalLink className="w-4 h-4 mt-0.5 flex-shrink-0 opacity-70" />
+                    <div>
+                      <span className="font-semibold block">National Gazette No. 51962</span>
+                      <span className="text-xs opacity-75">Table of Targets (2026) & No-Fee Threshold</span>
+                    </div>
+                  </a>
+
+                  <a href="https://www.education.gauteng.gov.za/" target="_blank" rel="noopener noreferrer" className={`flex items-start gap-2 p-2 rounded hover:bg-opacity-50 transition ${isDarkMode ? 'hover:bg-emerald-800' : 'hover:bg-emerald-100'}`}>
+                     <ExternalLink className="w-4 h-4 mt-0.5 flex-shrink-0 opacity-70" />
+                    <div>
+                      <span className="font-semibold block">GDE Circular 1 of 2019</span>
+                      <span className="text-xs opacity-75">Provincial Funding Splits (50/38/12) Policy</span>
+                    </div>
+                  </a>
+
+                  <a href="https://www.education.gov.za/Programmes/EMIS.aspx" target="_blank" rel="noopener noreferrer" className={`flex items-start gap-2 p-2 rounded hover:bg-opacity-50 transition ${isDarkMode ? 'hover:bg-emerald-800' : 'hover:bg-emerald-100'}`}>
+                     <ExternalLink className="w-4 h-4 mt-0.5 flex-shrink-0 opacity-70" />
+                    <div>
+                      <span className="font-semibold block">Resource Targeting List 2026</span>
+                      <span className="text-xs opacity-75">Official School Quintile Classifications</span>
+                    </div>
+                  </a>
+
+                  <a href="https://www.gdeonline.co.za/" target="_blank" rel="noopener noreferrer" className={`flex items-start gap-2 p-2 rounded hover:bg-opacity-50 transition ${isDarkMode ? 'hover:bg-emerald-800' : 'hover:bg-emerald-100'}`}>
+                     <ExternalLink className="w-4 h-4 mt-0.5 flex-shrink-0 opacity-70" />
+                    <div>
+                      <span className="font-semibold block">Indicative Allocation Letter</span>
+                      <span className="text-xs opacity-75">School-specific Budget Certificate (Sept 2025)</span>
+                    </div>
+                  </a>
+                </div>
+              </div>
+
+            </div>
+          </div>
+          
+          <div className={`p-4 text-center text-xs border-t ${isDarkMode ? 'bg-slate-900 text-slate-500 border-slate-700' : 'bg-slate-100 text-slate-400 border-slate-200'}`}>
+              Generated for SASA Section 21 Demo • {new Date().getFullYear()} • Confidential
+          </div>
+        </div>
+      </div>
+
+       {/* CLIFF EXPLANATION MODAL */}
+       {showCliffModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className={`max-w-lg w-full rounded-2xl shadow-2xl p-6 relative ${isDarkMode ? 'bg-slate-800 text-white' : 'bg-white text-slate-900'} scale-in-center animate-in zoom-in-95 duration-200`}>
+                <button 
+                  onClick={() => setShowCliffModal(false)}
+                  className={`absolute top-4 right-4 p-2 rounded-full transition-colors ${isDarkMode ? 'hover:bg-slate-700' : 'hover:bg-slate-100'}`}
+                >
+                  <X className="w-5 h-5 opacity-50 hover:opacity-100"/>
+                </button>
+
+                <div className="flex items-center gap-3 mb-5 text-red-600">
+                   <div className="p-3 bg-red-100 rounded-full">
+                     <AlertTriangle className="w-6 h-6" />
+                   </div>
+                   <h3 className="text-xl font-bold">Understanding the Funding Cliff</h3>
+                </div>
+
+                <div className={`space-y-4 text-sm leading-relaxed ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+                    <div className="p-4 rounded-lg border-l-4 border-red-500 bg-red-50 dark:bg-red-900/10">
+                       <strong className="block text-red-700 dark:text-red-400 mb-1">The Context</strong>
+                       Starting 1 April 2026, the GDE will strictly enforce the National Q5 Tariff to manage budget shortfalls of R444m.
+                    </div>
+                    
+                    <p>
+                        <strong className={isDarkMode ? 'text-white' : 'text-black'}>The Financial Impact:</strong><br/>
+                        Historically, many Q5 schools received near-Q4 rates. The new policy drops the allocation to the strict Q5 level of <strong>R317 per learner</strong>. For a school of 1,000 learners, this is a reduction of over R600,000.
+                    </p>
+                    <p>
+                        <strong className={isDarkMode ? 'text-white' : 'text-black'}>Operational Advice:</strong><br/>
+                        Only use this lower rate if you have not received an official letter stating otherwise. If your 2026 Indicative Letter confirms a higher amount (e.g. R800), you must override this system default.
+                    </p>
+                </div>
+
+                <div className="mt-8 flex justify-end gap-3">
+                    <button
+                        onClick={() => setShowCliffModal(false)}
+                        className={`px-5 py-2.5 rounded-lg text-sm font-medium border transition-colors ${isDarkMode ? 'border-slate-600 hover:bg-slate-700 text-slate-300' : 'border-slate-300 hover:bg-slate-50 text-slate-700'}`}
+                    >
+                        Close
+                    </button>
+                    <button
+                        onClick={() => {
+                            setUseOverride(true);
+                            setShowCliffModal(false);
+                        }}
+                        className="px-5 py-2.5 rounded-lg text-sm font-bold bg-red-600 text-white hover:bg-red-700 shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5"
+                    >
+                        Enable Manual Override
+                    </button>
+                </div>
+            </div>
+        </div>
+      )}
+
+    </div>
+  );
+};
+
+export default function App() {
+  return <SasaBudgetCalculator />;
+}
