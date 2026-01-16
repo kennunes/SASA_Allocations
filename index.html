@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { Calculator, TriangleAlert, FileText, Settings, Info, CheckCircle, Moon, Sun, Wallet, ExternalLink, BookOpen, X } from 'lucide-react';
+import { Calculator, AlertTriangle, FileText, Settings, Info, CheckCircle, Moon, Sun, Wallet, ExternalLink, BookOpen, X } from 'lucide-react';
 
 // --- REFERENCES & CONSTANTS (GAUTENG 2026 SPECIFIC) ---
 // 1. National Table of Targets 2026: Gazette No. 51962 (24 Jan 2025)
@@ -236,7 +236,7 @@ const SasaBudgetCalculator = () => {
                   {quintile === 'Q5' && !useOverride && (
                     <div className="mt-6 p-3 bg-red-500/10 border border-red-500/20 rounded text-xs text-red-500 font-medium flex flex-wrap items-center gap-2">
                       <div className="flex items-center gap-2">
-                        <TriangleAlert className="w-4 h-4"/> 
+                        <AlertTriangle className="w-4 h-4"/> 
                         <span>Q5 2026 Funding Cliff Applied</span>
                       </div>
                       <button 
@@ -318,7 +318,7 @@ const SasaBudgetCalculator = () => {
 
               {/* ALERT BOX */}
               <div className={`mt-6 p-4 rounded-lg text-sm border-l-4 flex items-start gap-3 shadow-sm ${isDarkMode ? 'bg-red-900/20 border-red-500 text-red-300' : 'bg-red-50 border-red-500 text-red-900'}`}>
-                <TriangleAlert className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDarkMode ? 'text-red-400' : 'text-red-600'}`} />
+                <AlertTriangle className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDarkMode ? 'text-red-400' : 'text-red-600'}`} />
                 <div>
                     <strong className={`block mb-1 ${isDarkMode ? 'text-red-400' : 'text-red-700'}`}>GDE Validation Required</strong>
                     Ensure the "Services" bucket (R {Math.round(servicesBudget).toLocaleString()}) covers your historical municipal billing. 
@@ -390,7 +390,7 @@ const SasaBudgetCalculator = () => {
 
                 <div className="flex items-center gap-3 mb-5 text-red-600">
                    <div className="p-3 bg-red-100 rounded-full">
-                     <TriangleAlert className="w-6 h-6" />
+                     <AlertTriangle className="w-6 h-6" />
                    </div>
                    <h3 className="text-xl font-bold">Understanding the Funding Cliff</h3>
                 </div>
